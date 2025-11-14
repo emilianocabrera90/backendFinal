@@ -1,25 +1,12 @@
-import userModel from "./models/User.js";
-
-
-export default class Users {
-    
-    get = (params) =>{
-        return userModel.find(params);
-    }
-
-    getBy = (params) =>{
-        return userModel.findOne(params);
-    }
-
-    save = (doc) =>{
-        return userModel.create(doc);
-    }
-
-    update = (id,doc) =>{
-        return userModel.findByIdAndUpdate(id,{$set:doc})
-    }
-
-    delete = (id) =>{
-        return userModel.findByIdAndDelete(id);
-    }
+// src/dao/users.dao.js
+export default class UserDTO {
+  constructor(user) {
+    if (!user) throw new Error("User is undefined, cannot create UserDTO");
+    this.id = user._id;
+    this.first_name = user.first_name;
+    this.last_name = user.last_name;
+    this.email = user.email;
+    this.role = user.role;
+    this.pets = user.pets || [];
+  }
 }

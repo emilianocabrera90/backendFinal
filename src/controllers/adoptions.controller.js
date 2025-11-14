@@ -1,33 +1,55 @@
-import { adoptionsService, petsService, usersService } from "../services/index.js"
+import AdoptionModel from "../dao/models/adoption.model.js";
+import PetModel from "../dao/models/pet.model.js";
+import UserModel from "../dao/models/user.model.js";
 
-const getAllAdoptions = async(req,res)=>{
-    const result = await adoptionsService.getAll();
-    res.send({status:"success",payload:result})
-}
+// Crear adopción
+const createAdoption = async (req, res) => {
+  try {
+    const { uid, pid } = req.params;
 
-const getAdoption = async(req,res)=>{
-    const adoptionId = req.params.aid;
-    const adoption = await adoptionsService.getBy({_id:adoptionId})
-    if(!adoption) return res.status(404).send({status:"error",error:"Adoption not found"})
-    res.send({status:"success",payload:adoption})
-}
+    const user = await UserModel.findById(uid);
+    if (!user) return res.status(404).json({ status: "error", error: "User not found" });
 
-const createAdoption = async(req,res)=>{
-    const {uid,pid} = req.params;
-    const user = await usersService.getUserById(uid);
-    if(!user) return res.status(404).send({status:"error", error:"user Not found"});
-    const pet = await petsService.getBy({_id:pid});
-    if(!pet) return res.status(404).send({status:"error",error:"Pet not found"});
-    if(pet.adopted) return res.status(400).send({status:"error",error:"Pet is already adopted"});
-    user.pets.push(pet._id);
-    await usersService.update(user._id,{pets:user.pets})
-    await petsService.update(pet._id,{adopted:true,owner:user._id})
-    await adoptionsService.create({owner:user._id,pet:pet._id})
-    res.send({status:"success",message:"Pet adopted"})
-}
+    const pet = await PetModel.findById(pid);
+    if (!pet) return res.status(404).json({ status: "error", error: "Pet not found" });
 
-export default {
-    createAdoption,
-    getAllAdoptions,
-    getAdoption
-}
+    if (pet.adopted) return res.status(400).json({ status: "error", error: "Pet already adopted" });
+
+    pet.adopted = true;
+    await pet.save();
+
+    const adoption = await AdoptionModel.create({ user: uid, pet: pid });
+    res.status(201).json({ status: "success", payload: adoption });
+  } catch (err) {
+    res.status(500).json({ status: "error", error: err.message });
+  }
+};
+
+// Obtener todas las adopciones
+const getAdoptions = async (req, res) => {
+  try {
+    const adoptions = await AdoptionModel.find()
+      .populate("user")
+      .populate("pet");
+    res.json({ status: "success", payload: adoptions });
+  } catch (err) {
+    res.status(500).json({ status: "error", error: err.message });
+  }
+};
+
+// Obtener adopción por id
+const getAdoptionById = async (req, res) => {
+  try {
+    const adoption = await AdoptionModel.findById(req.params.aid)
+      .populate("user")
+      .populate("pet");
+    if (!adoption) return res.status(404).json({ status: "error", error: "Adoption not found" });
+    res.json({ status: "success", payload: adoption });
+  } catch (err) {
+    res.status(500).json({ status: "error", error: err.message });
+  }
+};
+
+export default { createAdoption, getAdoptions, getAdoptionById };
+
+
